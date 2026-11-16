@@ -71,3 +71,20 @@ App Store 정책상 다른 SNS 로그인이 있으면 Apple 로그인이 필수�
 2. 실패하면 Supabase → Logs → Auth 에서 원인 확인
    - `redirect_uri mismatch`: 각 콘솔의 Redirect/Callback URL 확인
    - 앱으로 안 돌아옴: Redirect URLs 에 `porumi://login-callback` 이 있는지 확인
+
+## 출시 전 체크리스트
+
+개발 중에는 테스트 계정만 로그인되는 설정이 있어서, 출시 전에 아래를 모두 마쳐야 일반 사용자가 로그인할 수 있다.
+
+| 제공자 | 현재 상태 (2026-11-16) | 출시 전 할 일 |
+|---|---|---|
+| 구글 | Android·iOS 로그인 확인 | Google 인증 플랫폼 → 대상 → **앱 게시** (테스트 상태에서는 테스트 사용자만 로그인됨) |
+| 네이버 | iOS 로그인 확인 (이메일 가입 계정과 자동 연결됨) | 개발자센터 → **검수 요청** (개발 중 상태에서는 테스터 ID 만 로그인됨) |
+| 카카오 | 로그인 확인, 개인 개발자 비즈 앱 전환 완료, 이메일은 선택 동의 | 동의항목·앱 아이콘 최종 확인 |
+| Apple | 코드만 준비 (Supabase 미설정 — 지금 누르면 브라우저에 오류) | 유료 Apple Developer Program 가입 → 위 4번 설정 → iOS·Android 로그인 테스트, **Secret 6개월 만료 일정 등록** |
+
+공통 확인
+- Supabase → Authentication → URL Configuration → Redirect URLs 에 `porumi://login-callback`
+- 각 제공자 "Allow users without an email": 구글 끔, 네이버·카카오 켬 (앱은 이메일 없는 계정을 닉네임으로 표시)
+- 이메일이 같으면 Supabase 가 계정을 자동 연결한다. 네이버 `naver-userinfo` 는 이메일을 받으면 `email_verified: true` 로 넘기므로, 네이버가 인증된 이메일만 제공하는지 출시 전에 공식 문서로 확인
+- 앱스토어 심사 지침 4.8: 외부 SNS 로그인을 제공하면 Apple 로그인(또는 동등한 개인정보 보호 로그인)이 필요
