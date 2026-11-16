@@ -7,7 +7,7 @@ description: Porumi 를 iOS 시뮬레이터에서 실제로 빌드·실행하고
 
 테스트 통과는 화면이 맞다는 뜻이 아니다. UI(Compose) 변경을 마무리하기 전에 실행해 직접 본다.
 
-1. `scripts/harness/run-ios.sh [이름] [대기초]` 실행 (timeout 10분; 첫 빌드는 Kotlin 프레임워크 때문에 수 분).
+1. `scripts/harness/run-ios.sh [이름 또는 UDID] [대기초]` 실행. 켜진 시뮬레이터를 우선하고, 여러 대가 켜져 있으면 경고가 나온다 — 사용자가 보고 있는 기기의 UDID(`xcrun simctl list devices booted`)를 넘긴다 (timeout 10분; 첫 빌드는 Kotlin 프레임워크 때문에 수 분).
    - 빌드 실패면 출력된 `error:`/`e:` 줄로 원인 수정 후 재실행.
 2. `build/harness/ios-screen.png`를 Read 로 열어 **직접 본다**.
    - 비로그인 상태의 첫 화면은 로그인 화면(로고, 카카오·네이버·Apple·Google 버튼, "이메일로 계속하기")이 정상이다.

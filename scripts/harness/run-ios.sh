@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # iOS 시뮬레이터 스모크 실행: 빌드 → 설치 → 실행 → 로그 수집 → 스크린샷.
-# 사용: scripts/harness/run-ios.sh [시뮬레이터 이름 (기본: 사용 가능한 첫 iPhone)] [대기 초 (기본 6)]
+# 사용: scripts/harness/run-ios.sh [시뮬레이터 이름 또는 UDID (기본: 켜진 iPhone, 없으면 첫 iPhone)] [대기 초 (기본 6)]
 # 결과: build/harness/ios-screen.png, ios-run.log(에러 로그), ios-build.log
 # 실패 시 exit 1: 빌드 실패 / 실행 후 프로세스 종료(크래시) / 치명 로그
 set -uo pipefail
@@ -14,12 +14,21 @@ WAIT="${2:-6}"
 
 [ "$(uname)" = Darwin ] || { echo "✖ macOS 에서만 실행할 수 있어요" >&2; exit 1; }
 
-# 시뮬레이터 선택
-if [ -n "${1:-}" ]; then
-  UDID=$(xcrun simctl list devices available | grep -F "$1 (" | head -n 1 | grep -oE '[0-9A-F-]{36}')
+# 시뮬레이터 선택: 이미 켜져 있는(사용자가 보고 있는) 기기를 우선한다.
+# 같은 이름이 여러 iOS 버전에 있을 수 있으므로 이름 대신 UDID 를 넘겨도 된다.
+pick() { grep -oE '[0-9A-F-]{36}' | head -n 1; }
+devices=$(xcrun simctl list devices available)
+if [[ "${1:-}" =~ ^[0-9A-F-]{36}$ ]]; then
+  UDID="$1"
+elif [ -n "${1:-}" ]; then
+  UDID=$(grep -F "$1 (" <<<"$devices" | grep "(Booted)" | pick)
+  [ -n "$UDID" ] || UDID=$(grep -F "$1 (" <<<"$devices" | pick)
 else
-  UDID=$(xcrun simctl list devices available | grep -E '^\s+iPhone' | head -n 1 | grep -oE '[0-9A-F-]{36}')
+  UDID=$(grep -E '^\s+iPhone' <<<"$devices" | grep "(Booted)" | pick)
+  [ -n "$UDID" ] || UDID=$(grep -E '^\s+iPhone' <<<"$devices" | pick)
 fi
+booted=$(grep -c "(Booted)" <<<"$devices")
+[ "$booted" -gt 1 ] && ! [[ "${1:-}" =~ ^[0-9A-F-]{36}$ ]] && echo "⚠ 켜진 시뮬레이터가 ${booted}대예요. 다른 기기를 보려면 UDID 를 넘기세요 (xcrun simctl list devices booted)"
 [ -n "$UDID" ] || { echo "✖ 사용할 iPhone 시뮬레이터를 찾지 못했어요 (xcrun simctl list devices available)" >&2; exit 1; }
 NAME=$(xcrun simctl list devices | grep "$UDID" | sed -E 's/^\s+//; s/ \(.*//')
 echo "▶ 시뮬레이터: $NAME ($UDID)"
