@@ -9,7 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,18 +35,20 @@ import com.chani.porumi.ui.components.CheckCircle
 import com.chani.porumi.ui.components.PorumiAlertDialog
 import com.chani.porumi.ui.components.PorumiTextField
 import com.chani.porumi.ui.components.SocialBadge
+import com.chani.porumi.data.AccountInfo
+import com.chani.porumi.data.NICKNAME_MAX_LENGTH
 import com.chani.porumi.ui.theme.Tints
 
-private enum class AccountDialog { Password, SignOut, Delete }
+private enum class AccountDialog { Nickname, Password, SignOut, Delete }
 
-/** 마이 > 내 계정 설정: 로그인 방식(SNS), 이메일, 비밀번호 변경(이메일 계정만), 로그아웃, 회원 탈퇴 */
+/** 마이 > 내 계정 설정: 닉네임, 로그인 방식(SNS), 이메일, 비밀번호 변경(이메일 계정만), 로그아웃, 회원 탈퇴 */
 @Composable
 fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<AccountDialog?>(null) }
 
     SettingsPage(title = "내 계정 설정", onBack = onBack) {
-        val account = viewModel.account
+        val account by viewModel.account.collectAsStateWithLifecycle()
         val socials = account.socials
         SettingsSection(
             "계정 정보",
@@ -56,6 +58,13 @@ fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewMode
                 null
             },
         ) {
+            SettingsRow(
+                "닉네임",
+                Icons.Outlined.Badge,
+                { dialog = AccountDialog.Nickname },
+                subtitle = account.displayName ?: "설정해 주세요",
+                iconColor = Tints.Orange,
+            )
             if (socials.isNotEmpty()) {
                 // 이메일이 같으면 여러 방식이 한 계정에 연결된다 → 연결된 방식을 모두 표시
                 val methods = (if (account.hasPassword) listOf("이메일") else emptyList()) + socials.map { it.providerName }
@@ -72,12 +81,9 @@ fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewMode
                     },
                 )
             }
-            // SNS 계정은 이메일을 주지 않을 수 있다 (카카오 이메일 미동의 등) → 이름으로 대신 표시
-            when {
-                account.email != null ->
-                    SettingsRow("이메일", Icons.Outlined.Email, onClick = null, subtitle = account.email, iconColor = Tints.Blue)
-                account.name != null ->
-                    SettingsRow("이름", Icons.Outlined.Person, onClick = null, subtitle = account.name, iconColor = Tints.Blue)
+            // SNS 계정은 이메일을 주지 않을 수 있다 (카카오 이메일 미동의 등) → 이메일 행 생략
+            account.email?.let { email ->
+                SettingsRow("이메일", Icons.Outlined.Email, onClick = null, subtitle = email, iconColor = Tints.Blue)
             }
             if (account.hasPassword) {
                 SettingsRow("비밀번호 변경", Icons.Outlined.Lock, { dialog = AccountDialog.Password }, iconColor = Tints.Gray)
@@ -104,6 +110,14 @@ fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewMode
     }
 
     when (dialog) {
+        AccountDialog.Nickname -> NicknameDialog(
+            current = viewModel.account.value,
+            onDismiss = { dialog = null },
+            onConfirm = {
+                viewModel.changeNickname(it)
+                dialog = null
+            },
+        )
         AccountDialog.Password -> PasswordDialog(
             onDismiss = { dialog = null },
             onConfirm = {
@@ -130,6 +144,30 @@ fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewMode
             },
         )
         null -> Unit
+    }
+}
+
+@Composable
+private fun NicknameDialog(current: AccountInfo, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var nickname by remember { mutableStateOf(current.nickname ?: current.name.orEmpty()) }
+    val tooLong = nickname.trim().length > NICKNAME_MAX_LENGTH
+    // 비워 두면 SNS 이름으로 돌아간다는 안내 (SNS 이름이 없으면 아이 이름으로)
+    val fallback = current.name?.let { "비워 두면 \"$it\"(으)로 보여요." } ?: "비워 두면 아이 이름으로 보여요."
+    PorumiAlertDialog(
+        onDismissRequest = onDismiss,
+        title = "닉네임",
+        message = "마이 탭에 보이는 이름이에요. ${NICKNAME_MAX_LENGTH}자 이내로 입력해 주세요.\n$fallback",
+        actions = listOf(
+            AlertAction("취소", AlertActionStyle.Cancel, onClick = onDismiss),
+            AlertAction("저장", enabled = !tooLong) { onConfirm(nickname) },
+        ),
+    ) {
+        PorumiTextField(
+            value = nickname,
+            onValueChange = { nickname = it },
+            placeholder = "닉네임",
+            errorText = if (tooLong) "${NICKNAME_MAX_LENGTH}자 이내로 입력해 주세요" else null,
+        )
     }
 }
 

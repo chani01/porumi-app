@@ -11,7 +11,10 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 data class AccountInfo(
     val email: String?,
+    /** SNS 가 준 이름 (카카오 닉네임, 네이버 이름, 구글 이름 등) */
     val name: String?,
+    /** 사용자가 앱에서 직접 정한 닉네임 (user_metadata.display_name) */
+    val nickname: String? = null,
     /** 이 계정에 연결된 SNS 로그인 (연결된 순서). 비어 있으면 이메일 로그인만 있는 계정 */
     val socials: List<SocialLogin>,
     /** 이메일·비밀번호 로그인이 연결돼 있는지 (비밀번호 변경 노출 여부) */
@@ -20,9 +23,11 @@ data class AccountInfo(
     /** 대표 SNS (배지 하나만 보여 줄 곳에서 사용) */
     val social: SocialLogin? get() = socials.firstOrNull()
 
-    /** 계정을 가리키는 한 줄: 이메일 → 이름 → "네이버 계정" → "내 계정" */
-    val title: String
-        get() = email ?: name ?: social?.let { "${it.providerName} 계정" } ?: "내 계정"
+    /** 화면에 보여 줄 이름: 직접 정한 닉네임 → SNS 이름. 이메일은 개인정보라 쓰지 않는다 */
+    val displayName: String? get() = nickname ?: name
+
+    /** 마이 탭 계정 카드 제목: 닉네임 → SNS 이름 → "모모 보호자" → "내 계정" */
+    fun cardTitle(firstPetName: String?): String = displayName ?: firstPetName?.let { "$it 보호자" } ?: "내 계정"
 
     companion object {
         val Empty = AccountInfo(email = null, name = null, socials = emptyList(), hasPassword = false)
@@ -38,6 +43,7 @@ data class AccountInfo(
 internal fun accountInfoOf(email: String?, appMetadata: JsonObject?, userMetadata: JsonObject?): AccountInfo = AccountInfo(
     email = email?.trim()?.takeIf { it.isNotEmpty() },
     name = NAME_KEYS.firstNotNullOfOrNull { userMetadata.string(it) },
+    nickname = userMetadata.string(DISPLAY_NAME_KEY),
     socials = providersOf(appMetadata).mapNotNull(::socialLoginOf).distinct(),
     hasPassword = "email" in providersOf(appMetadata),
 )
@@ -59,6 +65,17 @@ internal fun socialLoginOf(provider: String?): SocialLogin? = when (provider?.tr
 }
 
 private val NAME_KEYS = listOf("name", "full_name", "nickname", "preferred_username")
+
+/**
+ * 앱 닉네임을 저장하는 user_metadata 키. SNS 가 채우는 키(name, nickname 등)와 겹치지 않아
+ * 다시 로그인해도 덮어써지지 않는다.
+ */
+internal const val DISPLAY_NAME_KEY = "display_name"
+
+const val NICKNAME_MAX_LENGTH = 20
+
+/** 닉네임 입력 정리: 앞뒤 공백 제거·연속 공백 하나로. 비어 있으면 null (닉네임 해제 → SNS 이름으로) */
+fun normalizeNickname(input: String): String? = input.trim().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() }
 
 private fun JsonObject?.string(key: String): String? = (this?.get(key) as? JsonPrimitive)
     ?.takeIf { it.isString }

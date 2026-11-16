@@ -67,6 +67,7 @@ fun MyScreen(
 ) {
     val pets by viewModel.pets.collectAsStateWithLifecycle()
     val avatars by viewModel.avatars.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp)) {
         TabHeader(
             eyebrow = "내 정보",
@@ -85,8 +86,8 @@ fun MyScreen(
                     Icon(Icons.Rounded.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val account = viewModel.account
-                    Text(account.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // 이메일은 개인정보라 카드에 보이지 않고 내 계정 설정에서만 보인다
+                    Text(account.cardTitle(pets.firstOrNull()?.name), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val socials = account.socials
                     if (socials.isNotEmpty()) {
                         // SNS 로그인이 연결돼 있으면 어떤 계정인지 브랜드 배지로 표시 (여러 개면 모두)

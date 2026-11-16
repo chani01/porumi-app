@@ -34,7 +34,7 @@ class AccountInfoTest {
     @Test
     fun 이메일_로그인은_이메일이_제목이고_비밀번호가_있다() {
         val info = accountInfoOf("a@test.com", app("email"), null)
-        assertEquals("a@test.com", info.title)
+        assertNull(info.displayName)
         assertNull(info.social)
         assertTrue(info.hasPassword)
     }
@@ -44,11 +44,10 @@ class AccountInfoTest {
         val info = accountInfoOf("a@gmail.com", app("google"), null)
         assertEquals(SocialLogin.GOOGLE, info.social)
         assertFalse(info.hasPassword)
-        assertEquals("a@gmail.com", info.title)
     }
 
     @Test
-    fun 이메일_없는_SNS_계정은_이름을_제목으로() {
+    fun 이메일_없는_SNS_계정도_이름은_받는다() {
         val meta = buildJsonObject {
             put("name", JsonPrimitive("  "))
             put("full_name", JsonNull)
@@ -57,13 +56,27 @@ class AccountInfoTest {
         val info = accountInfoOf("", app("custom:naver"), meta)
         assertNull(info.email)
         assertEquals("길동", info.name)
-        assertEquals("길동", info.title)
+        assertEquals("길동", info.displayName)
     }
 
     @Test
-    fun 이메일도_이름도_없으면_제공자_계정() {
-        assertEquals("카카오 계정", accountInfoOf(null, app("kakao"), buildJsonObject { }).title)
-        assertEquals("내 계정", AccountInfo.Empty.title)
+    fun 카드_제목은_닉네임_SNS이름_아이보호자_순서이고_이메일은_쓰지_않는다() {
+        val meta = buildJsonObject {
+            put("name", JsonPrimitive("홍길동"))
+            put("display_name", JsonPrimitive("노리맘"))
+        }
+        assertEquals("노리맘", accountInfoOf("a@test.com", app("kakao"), meta).cardTitle("모모"))
+        assertEquals("길동", accountInfoOf("a@test.com", app("kakao"), buildJsonObject { put("nickname", JsonPrimitive("길동")) }).cardTitle("모모"))
+        // 이메일 가입 계정은 이름이 없어 아이 이름으로
+        assertEquals("모모 보호자", accountInfoOf("a@test.com", app("email"), null).cardTitle("모모"))
+        assertEquals("내 계정", AccountInfo.Empty.cardTitle(null))
+    }
+
+    @Test
+    fun 닉네임_입력_정리() {
+        assertEquals("노리 맘", normalizeNickname("  노리   맘 "))
+        assertNull(normalizeNickname("   "))
+        assertNull(normalizeNickname(""))
     }
 
     @Test

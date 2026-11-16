@@ -21,6 +21,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonNull
+import kotlinx.coroutines.flow.combine
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -41,11 +45,25 @@ class AuthRepository internal constructor(private val supabase: SupabaseClient) 
         }
     }
 
-    /** 로그인한 계정 정보 (이메일·이름·로그인 방식). SNS 계정은 이메일이 없을 수 있다 */
+    /** 로그인한 계정 정보 (이메일·이름·닉네임·로그인 방식). SNS 계정은 이메일이 없을 수 있다 */
     val currentAccount: AccountInfo
         get() = supabase.auth.currentUserOrNull()
             ?.let { accountInfoOf(it.email, it.appMetadata, it.userMetadata) }
             ?: AccountInfo.Empty
+
+    // 닉네임 변경 직후 화면을 다시 그리기 위한 신호 (사용자 데이터가 아니라 로그아웃 시 비울 필요 없음) harness:keep-on-signout
+    private val accountChanged = MutableStateFlow(0)
+
+    /** 로그인·로그아웃·닉네임 변경 때마다 새 계정 정보를 낸다 */
+    val account: Flow<AccountInfo> = combine(supabase.auth.sessionStatus, accountChanged) { _, _ -> currentAccount }
+
+    /** 앱 닉네임 저장. null 이면 지워서 SNS 이름으로 돌아간다 */
+    suspend fun updateNickname(nickname: String?) {
+        supabase.auth.updateUser {
+            data = buildJsonObject { put(DISPLAY_NAME_KEY, nickname?.let(::JsonPrimitive) ?: JsonNull) }
+        }
+        accountChanged.update { it + 1 }
+    }
 
     suspend fun signIn(email: String, password: String) {
         supabase.auth.signInWith(Email) {

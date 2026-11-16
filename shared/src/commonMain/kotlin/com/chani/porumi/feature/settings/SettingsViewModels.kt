@@ -3,6 +3,8 @@ package com.chani.porumi.feature.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.chani.porumi.data.AccountInfo
+import com.chani.porumi.data.NICKNAME_MAX_LENGTH
+import com.chani.porumi.data.normalizeNickname
 import com.chani.porumi.data.AnalysisRepository
 import com.chani.porumi.data.AuthRepository
 import com.chani.porumi.data.NotificationPrefs
@@ -24,7 +26,8 @@ class MyViewModel(
     petRepository: PetRepository,
     analysisRepository: AnalysisRepository,
 ) : ViewModel() {
-    val account: AccountInfo = authRepository.currentAccount
+    val account: StateFlow<AccountInfo> = authRepository.account
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), authRepository.currentAccount)
     val pets: StateFlow<List<Pet>> = petRepository.pets
 
     /** 아이별 가장 최근 사진 (함께하는 친구들 카드의 프로필) */
@@ -41,7 +44,8 @@ data class AccountUiState(
 
 class AccountViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
-    val account: AccountInfo = authRepository.currentAccount
+    val account: StateFlow<AccountInfo> = authRepository.account
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), authRepository.currentAccount)
 
     private val _state = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = _state.asStateFlow()
@@ -53,6 +57,19 @@ class AccountViewModel(private val authRepository: AuthRepository) : ViewModel()
         }
         run(success = "비밀번호를 변경했어요.", failure = "비밀번호를 변경하지 못했어요.") {
             authRepository.changePassword(newPassword)
+        }
+    }
+
+    /** 빈 값이면 닉네임을 지워 SNS 이름으로 돌아간다 */
+    fun changeNickname(input: String) {
+        val nickname = normalizeNickname(input)
+        if ((nickname?.length ?: 0) > NICKNAME_MAX_LENGTH) {
+            _state.update { it.copy(error = "닉네임은 ${NICKNAME_MAX_LENGTH}자 이내로 입력해 주세요.") }
+            return
+        }
+        val success = if (nickname == null) "닉네임을 지웠어요." else "닉네임을 변경했어요."
+        run(success = success, failure = "닉네임을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.") {
+            authRepository.updateNickname(nickname)
         }
     }
 
