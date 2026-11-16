@@ -2,6 +2,7 @@ package com.chani.porumi.feature.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.chani.porumi.data.AccountInfo
 import com.chani.porumi.data.AnalysisRepository
 import com.chani.porumi.data.AuthRepository
 import com.chani.porumi.data.NotificationPrefs
@@ -23,7 +24,7 @@ class MyViewModel(
     petRepository: PetRepository,
     analysisRepository: AnalysisRepository,
 ) : ViewModel() {
-    val email: String? = authRepository.currentEmail
+    val account: AccountInfo = authRepository.currentAccount
     val pets: StateFlow<List<Pet>> = petRepository.pets
 
     /** 아이별 가장 최근 사진 (함께하는 친구들 카드의 프로필) */
@@ -40,7 +41,7 @@ data class AccountUiState(
 
 class AccountViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
-    val email: String? = authRepository.currentEmail
+    val account: AccountInfo = authRepository.currentAccount
 
     private val _state = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = _state.asStateFlow()

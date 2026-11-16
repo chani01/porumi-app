@@ -41,7 +41,11 @@ class AuthRepository internal constructor(private val supabase: SupabaseClient) 
         }
     }
 
-    val currentEmail: String? get() = supabase.auth.currentUserOrNull()?.email
+    /** 로그인한 계정 정보 (이메일·이름·로그인 방식). SNS 계정은 이메일이 없을 수 있다 */
+    val currentAccount: AccountInfo
+        get() = supabase.auth.currentUserOrNull()
+            ?.let { accountInfoOf(it.email, it.appMetadata, it.userMetadata) }
+            ?: AccountInfo.Empty
 
     suspend fun signIn(email: String, password: String) {
         supabase.auth.signInWith(Email) {

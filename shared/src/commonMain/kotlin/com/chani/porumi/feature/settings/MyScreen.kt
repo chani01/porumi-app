@@ -1,5 +1,6 @@
 package com.chani.porumi.feature.settings
 
+import com.chani.porumi.ui.components.SocialBadge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,8 +85,23 @@ fun MyScreen(
                     Icon(Icons.Rounded.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(viewModel.email ?: "내 계정", style = MaterialTheme.typography.titleMedium)
-                    Text("내 계정 설정", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val account = viewModel.account
+                    Text(account.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val socials = account.socials
+                    if (socials.isNotEmpty()) {
+                        // SNS 로그인이 연결돼 있으면 어떤 계정인지 브랜드 배지로 표시 (여러 개면 모두)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            socials.forEach { SocialBadge(it, size = 16.dp) }
+                            Text(
+                                "${socials.joinToString("·") { it.providerName }} 로그인 · 내 계정 설정",
+                                modifier = Modifier.padding(start = 2.dp),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        Text("내 계정 설정", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 Icon(
                     Icons.AutoMirrored.Rounded.ArrowForwardIos,

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonRemove
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,20 +34,54 @@ import com.chani.porumi.ui.components.AlertActionStyle
 import com.chani.porumi.ui.components.CheckCircle
 import com.chani.porumi.ui.components.PorumiAlertDialog
 import com.chani.porumi.ui.components.PorumiTextField
+import com.chani.porumi.ui.components.SocialBadge
 import com.chani.porumi.ui.theme.Tints
 
 private enum class AccountDialog { Password, SignOut, Delete }
 
-/** 마이 > 내 계정 설정: 이메일, 비밀번호 변경, 로그아웃, 회원 탈퇴 */
+/** 마이 > 내 계정 설정: 로그인 방식(SNS), 이메일, 비밀번호 변경(이메일 계정만), 로그아웃, 회원 탈퇴 */
 @Composable
 fun AccountScreen(onBack: () -> Unit, viewModel: AccountViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<AccountDialog?>(null) }
 
     SettingsPage(title = "내 계정 설정", onBack = onBack) {
-        SettingsSection("계정 정보") {
-            SettingsRow("이메일", Icons.Outlined.Email, onClick = null, subtitle = viewModel.email ?: "-", iconColor = Tints.Blue)
-            SettingsRow("비밀번호 변경", Icons.Outlined.Lock, { dialog = AccountDialog.Password }, iconColor = Tints.Gray)
+        val account = viewModel.account
+        val socials = account.socials
+        SettingsSection(
+            "계정 정보",
+            footer = if (socials.isNotEmpty() && !account.hasPassword) {
+                "${socials.joinToString("·") { it.providerName }} 계정으로 로그인해서 따로 비밀번호가 없어요."
+            } else {
+                null
+            },
+        ) {
+            if (socials.isNotEmpty()) {
+                // 이메일이 같으면 여러 방식이 한 계정에 연결된다 → 연결된 방식을 모두 표시
+                val methods = (if (account.hasPassword) listOf("이메일") else emptyList()) + socials.map { it.providerName }
+                SettingsRow(
+                    "로그인 방식",
+                    icon = null,
+                    onClick = null,
+                    subtitle = methods.joinToString(" · "),
+                    leading = { SocialBadge(socials.first(), size = SettingsLeadingSize) },
+                    trailing = if (socials.size > 1) {
+                        { Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { socials.drop(1).forEach { SocialBadge(it, size = 22.dp) } } }
+                    } else {
+                        null
+                    },
+                )
+            }
+            // SNS 계정은 이메일을 주지 않을 수 있다 (카카오 이메일 미동의 등) → 이름으로 대신 표시
+            when {
+                account.email != null ->
+                    SettingsRow("이메일", Icons.Outlined.Email, onClick = null, subtitle = account.email, iconColor = Tints.Blue)
+                account.name != null ->
+                    SettingsRow("이름", Icons.Outlined.Person, onClick = null, subtitle = account.name, iconColor = Tints.Blue)
+            }
+            if (account.hasPassword) {
+                SettingsRow("비밀번호 변경", Icons.Outlined.Lock, { dialog = AccountDialog.Password }, iconColor = Tints.Gray)
+            }
         }
         SettingsSection(null) {
             SettingsRow("로그아웃", Icons.AutoMirrored.Outlined.Logout, { dialog = AccountDialog.SignOut }, iconColor = Tints.Orange)

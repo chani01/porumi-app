@@ -11,11 +11,11 @@ const val AUTH_SCHEME = "porumi"
 const val AUTH_HOST = "login-callback"
 
 /** 로그인 화면에 노출하는 SNS 순서 그대로 */
-enum class SocialLogin(val label: String) {
-    KAKAO("카카오로 시작하기"),
-    NAVER("네이버로 시작하기"),
-    APPLE("Apple로 시작하기"),
-    GOOGLE("Google로 시작하기"),
+enum class SocialLogin(val label: String, val providerName: String) {
+    KAKAO("카카오로 시작하기", "카카오"),
+    NAVER("네이버로 시작하기", "네이버"),
+    APPLE("Apple로 시작하기", "Apple"),
+    GOOGLE("Google로 시작하기", "Google"),
 }
 
 /**

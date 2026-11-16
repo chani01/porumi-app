@@ -62,6 +62,9 @@ fun SettingsPage(
 private val SectionShape = RoundedCornerShape(24.dp)
 private val RowPadding = 16.dp
 private val IconTile = 34.dp
+
+/** [SettingsRow] 의 leading 콘텐츠 크기 (아이콘 동그라미와 같음) */
+val SettingsLeadingSize = IconTile
 private val IconGap = 14.dp
 
 /** 아이콘이 있는 행의 구분선은 글자 시작점부터 그린다 */
@@ -154,18 +157,23 @@ fun SettingsRow(
     showChevron: Boolean = onClick != null,
     iconColor: Color = MaterialTheme.colorScheme.primary,
     trailing: (@Composable () -> Unit)? = null,
+    /** [icon] 대신 아이콘 자리에 그릴 콘텐츠 (예: SNS 브랜드 배지). 크기는 [IconTile] */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val ios = LocalPorumiColors.current
     Row(
         modifier = Modifier
-            .layoutId(SeparatorInset(if (icon != null) IconRowInset else RowPadding))
+            .layoutId(SeparatorInset(if (icon != null || leading != null) IconRowInset else RowPadding))
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .heightIn(min = 56.dp)
             .padding(horizontal = RowPadding, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) {
+        if (leading != null) {
+            Box(Modifier.size(IconTile), contentAlignment = Alignment.Center) { leading() }
+            Spacer(Modifier.width(IconGap))
+        } else if (icon != null) {
             Box(
                 Modifier.size(IconTile).clip(CircleShape).background(iconColor.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,

@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -64,7 +63,7 @@ import com.chani.porumi.data.SocialLogin
 import com.chani.porumi.feature.legal.LegalDoc
 import com.chani.porumi.feature.legal.LegalScreen
 import com.chani.porumi.ui.components.ActivityIndicator
-import com.chani.porumi.ui.components.BrandIcons
+import com.chani.porumi.ui.components.brand
 import com.chani.porumi.ui.components.CheckCircle
 import com.chani.porumi.ui.components.PlainButton
 import com.chani.porumi.ui.components.PorumiTextField
@@ -194,20 +193,9 @@ private fun SocialButtons(state: AuthUiState, viewModel: AuthViewModel, onOpenDo
     }
 }
 
-/** 각 사 로그인 버튼 가이드의 배경·글자 색 */
-private data class BrandStyle(val container: Color, val content: Color, val icon: ImageVector, val iconTint: Color?, val border: Color? = null)
-
-private val SocialLogin.style: BrandStyle
-    get() = when (this) {
-        SocialLogin.KAKAO -> BrandStyle(Color(0xFFFEE500), Color(0xD9000000), BrandIcons.Kakao, Color.Black)
-        SocialLogin.NAVER -> BrandStyle(Color(0xFF03C75A), Color.White, BrandIcons.Naver, Color.White)
-        SocialLogin.APPLE -> BrandStyle(Color.Black, Color.White, BrandIcons.Apple, Color.White)
-        SocialLogin.GOOGLE -> BrandStyle(Color.White, Color(0xFF1F1F1F), BrandIcons.Google, null, border = Color(0xFFDADCE0))
-    }
-
 @Composable
 private fun SocialButton(social: SocialLogin, loading: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val style = social.style
+    val style = social.brand
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     Box(
