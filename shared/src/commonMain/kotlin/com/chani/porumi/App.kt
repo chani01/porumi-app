@@ -1,8 +1,16 @@
 package com.chani.porumi
 
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,7 +37,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -187,8 +198,14 @@ private fun MainScaffold() {
             // 상태바 인셋은 여기서 소비 → 하위 화면의 내비게이션 바가 중복으로 띄우지 않음
             // 폴더블 펼침·태블릿·가로 모드: 내용 폭을 제한하고 가운데 정렬 (모든 하위 화면에 적용)
             modifier = Modifier.padding(padding).consumeWindowInsets(padding).centeredMaxSize(AdaptiveWidth.Content),
+            // 기본값(700ms 크로스페이드)은 두 화면이 반투명하게 겹쳐 잔상처럼 보인다.
+            // 탭끼리는 즉시 전환(iOS 탭 바처럼), 하위 화면은 오른쪽에서 밀고 들어오고 뒤로 가면 오른쪽으로 빠진다.
+            enterTransition = { if (isTabSwitch()) EnterTransition.None else slideInHorizontally(navTween()) { it } },
+            exitTransition = { if (isTabSwitch()) ExitTransition.None else slideOutHorizontally(navTween()) { -it / 4 } },
+            popEnterTransition = { if (isTabSwitch()) EnterTransition.None else slideInHorizontally(navTween()) { -it / 4 } },
+            popExitTransition = { if (isTabSwitch()) ExitTransition.None else slideOutHorizontally(navTween()) { it } },
         ) {
-            composable<HomeRoute> {
+            screen<HomeRoute> {
                 HomeScreen(
                     onPhotoClick = { navController.navigate(DetailRoute(it)) },
                     onWeekClick = { navController.navigateTab(ReportRoute) },
@@ -197,20 +214,20 @@ private fun MainScaffold() {
                     onNotifications = { navController.navigate(NotificationsRoute) },
                 )
             }
-            composable<NotificationsRoute> { NotificationsScreen(onBack = { navController.popBackStack() }) }
-            composable<ReportRoute> {
+            screen<NotificationsRoute> { NotificationsScreen(onBack = { navController.popBackStack() }) }
+            screen<ReportRoute> {
                 ReportScreen(
                     onPhotoClick = { navController.navigate(DetailRoute(it)) },
                     onAddPet = { navController.navigate(PetManageRoute(openAdd = true)) },
                 )
             }
-            composable<RecordRoute> {
+            screen<RecordRoute> {
                 AnalyzeScreen(
                     onGoHome = { navController.navigateTab(HomeRoute) },
                     onAddPet = { navController.navigate(PetManageRoute(openAdd = true)) },
                 )
             }
-            composable<MyRoute> {
+            screen<MyRoute> {
                 MyScreen(
                     onAccount = { navController.navigate(AccountRoute) },
                     onPets = { navController.navigate(PetManageRoute()) },
@@ -221,29 +238,48 @@ private fun MainScaffold() {
                     onOpenLegal = { navController.navigate(LegalRoute(it.name)) },
                 )
             }
-            composable<AccountRoute> { AccountScreen(onBack = { navController.popBackStack() }) }
-            composable<PetManageRoute> { entry ->
+            screen<AccountRoute> { AccountScreen(onBack = { navController.popBackStack() }) }
+            screen<PetManageRoute> { entry ->
                 PetManageScreen(
                     onBack = { navController.popBackStack() },
                     openAddDialog = entry.toRoute<PetManageRoute>().openAdd,
                 )
             }
-            composable<NotificationRoute> { NotificationSettingsScreen(onBack = { navController.popBackStack() }) }
-            composable<SupportRoute> { SupportScreen(onBack = { navController.popBackStack() }) }
-            composable<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }
-            composable<LegalRoute> { entry ->
+            screen<NotificationRoute> { NotificationSettingsScreen(onBack = { navController.popBackStack() }) }
+            screen<SupportRoute> { SupportScreen(onBack = { navController.popBackStack() }) }
+            screen<LicensesRoute> { LicensesScreen(onBack = { navController.popBackStack() }) }
+            screen<LegalRoute> { entry ->
                 LegalScreen(
                     doc = LegalDoc.valueOf(entry.toRoute<LegalRoute>().doc),
                     onBack = { navController.popBackStack() },
                 )
             }
-            composable<DetailRoute> { entry ->
+            screen<DetailRoute> { entry ->
                 DetailScreen(
                     analysisId = entry.toRoute<DetailRoute>().id,
                     onBack = { navController.popBackStack() },
                 )
             }
         }
+    }
+}
+
+private fun NavDestination.isTab(): Boolean = tabs.any { hasRoute(it.route::class) }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    initialState.destination.isTab() && targetState.destination.isTab()
+
+private fun <T> navTween() = tween<T>(durationMillis = 300, easing = FastOutSlowInEasing)
+
+/**
+ * composable 에 불투명 배경을 깐다. 화면마다 배경이 없으면 슬라이드 중 겹친 화면의 글자가 비친다.
+ * NavHost 의 모든 목적지는 composable 대신 이것을 쓴다.
+ */
+private inline fun <reified T : Any> NavGraphBuilder.screen(
+    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) {
+    composable<T> { entry ->
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content(entry) }
     }
 }
 
