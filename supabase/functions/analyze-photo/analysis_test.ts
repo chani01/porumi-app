@@ -7,6 +7,7 @@ import {
   isOwnImagePath,
   MAX_CUES,
   normalizeScores,
+  SYSTEM_PROMPT,
   toBase64,
 } from "./analysis.ts";
 import { sampleOutput } from "./test_fixtures.ts";
@@ -76,4 +77,11 @@ Deno.test("toBase64: 큰 입력(청크 경계 넘음)도 표준 base64 와 같�
   const bytes = new Uint8Array(0x8000 * 2 + 123).map((_, i) => i % 256);
   const expected = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
   assertEquals(toBase64(bytes), expected);
+});
+
+Deno.test("프롬프트: summary 는 종별 말투의 1인칭 한마디, 진단 금지", () => {
+  assert(SYSTEM_PROMPT.includes("1인칭"));
+  assert(SYSTEM_PROMPT.includes("강아지: 신나고 다정한 반말"));
+  assert(SYSTEM_PROMPT.includes("고양이: 도도하고 시크한 반말"));
+  assert(SYSTEM_PROMPT.includes("진단처럼 들리는 말"));
 });

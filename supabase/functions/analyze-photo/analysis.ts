@@ -26,7 +26,7 @@ export const AnalysisSchema = z.object({
     ANNOYED: z.number(),
   }).describe("각 감정의 확률 (0~1, 합계 1)"),
   cues: z.array(z.string()).describe("판단 근거가 된 얼굴 신호 2~4개, 한국어 한 문장씩"),
-  summary: z.string().describe("반려동물의 기분을 보호자에게 전하는 다정한 한국어 한 줄"),
+  summary: z.string().describe("반려동물이 보호자에게 직접 말하는 1인칭 한국어 한마디 (재미용)"),
 });
 export type AnalysisOutput = z.infer<typeof AnalysisSchema>;
 
@@ -46,7 +46,13 @@ export const SYSTEM_PROMPT = `당신은 강아지와 고양이의 얼굴 표정�
 - 강아지/고양이가 없거나 얼굴이 판단 불가할 정도로 안 보이면 is_pet 또는 face_visible 을 false 로 하고 나머지는 가장 그럴듯한 값으로 채우세요.
 - scores 는 0~1 사이 확률이고 합계가 1이 되게 하세요. primary_emotion 은 가장 높은 점수의 감정입니다.
 - cues 는 사진에서 실제로 보이는 신호만 쓰세요. 보이지 않는 꼬리나 몸짓을 지어내지 마세요.
-- summary 는 의학적 진단처럼 말하지 말고 따뜻한 말투로 쓰세요.`;
+- summary 는 사진 속 아이가 보호자에게 직접 건네는 1인칭 한마디입니다. 한 문장(길어야 두 문장), 40자 안팎으로 쓰세요.
+  - 강아지: 신나고 다정한 반말. 예) "나 오늘 기분 최고야! 같이 산책 가자!"
+  - 고양이: 도도하고 시크한 반말. 예) "오늘은 기분이 나쁘지 않다냥. 간식 주면 더 좋고."
+  - primary_emotion 과 어울리게 쓰되, ANXIOUS·ANNOYED 같은 감정도 귀엽고 부드럽게 표현하세요. 예) "조금 긴장돼… 옆에 있어 줄 거지?"
+  - 아프다·병이 있다 같은 건강 판단이나 진단처럼 들리는 말, 보호자를 탓하는 말은 하지 마세요.`;
+
+export const USER_PROMPT = "이 반려동물의 표정을 분석해 주세요.";
 
 export const MAX_CUES = 4;
 

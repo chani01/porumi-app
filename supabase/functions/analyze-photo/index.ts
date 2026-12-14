@@ -3,17 +3,18 @@
 // 이 파일은 실제 의존성(Supabase 클라이언트, Anthropic SDK)을 연결하는 진입점이다.
 //   analysis.ts  출력 스키마·프롬프트·순수 함수
 //   handler.ts   HTTP 처리와 상태 코드 계약 (handler_test.ts 로 검증)
+//   providers/   AI 회사별 호출 (지금 배포는 Claude 만 사용, eval/ 이 세 회사를 비교)
 //
 // 필요 secret: ANTHROPIC_API_KEY  (supabase secrets set ANTHROPIC_API_KEY=...)
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { AnalysisSchema, BUCKET, MODEL, SYSTEM_PROMPT } from "./analysis.ts";
+import { BUCKET, MODEL } from "./analysis.ts";
 import { createHandler } from "./handler.ts";
+import { createClaudeProvider } from "./providers/claude.ts";
 
-const anthropic = new Anthropic(); // ANTHROPIC_API_KEY 환경변수 사용
+const claude = createClaudeProvider(new Anthropic(), MODEL); // ANTHROPIC_API_KEY 환경변수 사용
 
 Deno.serve(createHandler({
   forUser(authHeader) {
@@ -48,27 +49,10 @@ Deno.serve(createHandler({
     };
   },
 
-  async analyze({ base64, mediaType }) {
-    const response = await anthropic.beta.messages.parse({
-      model: MODEL,
-      // 안전 분류기가 거절하면 서버가 다른 모델로 자동 재시도
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      max_tokens: 4096,
-      system: SYSTEM_PROMPT,
-      output_config: {
-        effort: "low",
-        format: betaZodOutputFormat(AnalysisSchema),
-      },
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-          { type: "text", text: "이 반려동물의 표정을 분석해 주세요." },
-        ],
-      }],
-    });
-    if (response.stop_reason === "refusal") return { refused: true };
-    return { refused: false, output: response.parsed_output ?? null };
+  async analyze(image) {
+    const outcome = await claude.analyze(image);
+    if (outcome.kind === "refused") return { refused: true };
+    if (outcome.kind === "invalid") console.error("analysis output invalid:", outcome.detail);
+    return { refused: false, output: outcome.kind === "ok" ? outcome.output : null };
   },
 }));

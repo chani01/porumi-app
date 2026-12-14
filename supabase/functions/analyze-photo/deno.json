@@ -4,6 +4,9 @@
     "@supabase/supabase-js": "npm:@supabase/supabase-js@2.119.0",
     "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@1.8.0",
     "@anthropic-ai/sdk/helpers/beta/zod": "npm:@anthropic-ai/sdk@1.8.0/helpers/beta/zod",
+    "@google/genai": "npm:@google/genai@3.9.0",
+    "openai": "npm:openai@7.74.0",
+    "openai/helpers/zod": "npm:openai@7.74.0/helpers/zod",
     "zod": "npm:zod@4.6.7",
     "@std/assert": "jsr:@std/assert@1.0.19"
   }
